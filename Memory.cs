@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace DesktopDog;
 
-public enum Breed { Corgi, Labrador, Rottweiler }
+public enum Breed { Corgi, Labrador, Rottweiler, Hachiko }
 
 public enum Outfit { BlueCollar, RedCollar, Bandana, PartyHat, Crown }
 

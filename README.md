@@ -1,8 +1,8 @@
 # Desktop Dog
 
-A small dog that lives on your Windows desktop. Choose a corgi, a Labrador or a Rottweiler.
+A small dog that lives on your Windows desktop. Choose a corgi, a Labrador, a Rottweiler or Hachiko, a cream Akita.
 
-![A corgi, a Labrador and a Rottweiler, each standing, running, sitting, facing you, sleeping, celebrating and being carried, in different outfits](docs/dog.png)
+![A corgi, a Labrador, a Rottweiler and an Akita, each standing, running, sitting, facing you, sleeping, celebrating and being carried, in different outfits](docs/dog.png)
 
 ## What it does
 
@@ -12,7 +12,7 @@ A small dog that lives on your Windows desktop. Choose a corgi, a Labrador or a 
 - **Reacts to your PC:** pants when the CPU is busy and names the app responsible, warns when memory is nearly full, and gets sleepy when the battery is low.
 - **Reminds you** to take a break.
 - **Takes out the trash:** right-click a file or folder and choose *Remove with ...*, and the dog carries it to the Recycle Bin.
-- **Comes in three breeds:** switch any time under *Breed*; the name, bond and outfits stay.
+- **Comes in four breeds:** switch any time under *Breed*; the name, bond and outfits stay.
 - **Remembers you:** give it a name, and your bond unlocks outfits and a backflip.
 
 Right-click the dog or its tray icon for all the options.

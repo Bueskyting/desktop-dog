@@ -26,12 +26,20 @@ public sealed class Coat
     public Brush? TailTip { get; init; }
     public Brush? Brow { get; init; }
     public Brush? EyeRim { get; init; }
+    /// <summary>A darker back and top of the head.</summary>
+    public Brush? Saddle { get; init; }
 
     public required Pen Lash { get; init; }
 
     /// <summary>Hanging ears, from the side and from the front. Null means pointed ears.</summary>
     public Geometry? FloppyEar { get; init; }
     public Geometry? FloppyEarFront { get; init; }
+
+    /// <summary>Size of pointed ears, compared to a corgi's big ones.</summary>
+    public double EarSize { get; init; } = 1;
+
+    /// <summary>The tail curls up over the back.</summary>
+    public bool CurledTail { get; init; }
 
     /// <summary>How much longer the legs are than a corgi's.</summary>
     public double ExtraLeg { get; init; }
@@ -47,6 +55,7 @@ public sealed class Coat
     {
         Breed.Labrador => Labrador,
         Breed.Rottweiler => Rottweiler,
+        Breed.Hachiko => Hachiko,
         _ => Corgi,
     };
 
@@ -85,5 +94,19 @@ public sealed class Coat
         FloppyEar = DogArt.Shape("M -13,-15 C -5,-20 4,-17 4,-12 C 3,-4 -2,5 -8,5 C -14,4 -17,-7 -13,-15 Z"),
         FloppyEarFront = DogArt.Shape("M -9,-15 C -18,-20 -29,-13 -28,-3 C -27,4 -21,3 -18,-3 C -16,-7 -13,-10 -9,-15 Z"),
         ExtraLeg = 8,
+    };
+
+    /// <summary>A cream Akita, like the dog who waited at Shibuya station.</summary>
+    static readonly Coat Hachiko = new()
+    {
+        Fur = DogArt.Paint("#F8EAD0"), FurShade = DogArt.Paint("#DDC39A"), Crease = DogArt.Paint("#D3B487"),
+        Outline = DogArt.Paint("#6B4A35"), Ear = DogArt.Paint("#E2B078"),
+        Muzzle = DogArt.Paint("#FFFBF4"), Sock = DogArt.Paint("#FFFBF4"), SockShade = DogArt.Paint("#E6D8C2"),
+        Chest = DogArt.Paint("#FFFBF4"), ChestSize = new Size(16, 20), SnoutSize = new Size(13, 10.5),
+        Belly = DogArt.Paint("#FFFBF4"), Blaze = DogArt.Paint("#FFFBF4"), TailTip = DogArt.Paint("#FFFBF4"),
+        Saddle = DogArt.Paint("#E2B078"),
+        Lash = DogArt.Line(DogArt.Paint("#3B2A24"), 2),
+        EarSize = 0.68, CurledTail = true,
+        ExtraLeg = 10,
     };
 }
