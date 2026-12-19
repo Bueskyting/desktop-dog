@@ -3,6 +3,8 @@ using System.Text.Json;
 
 namespace DesktopDog;
 
+public enum Breed { Corgi, Labrador, Rottweiler }
+
 public enum Outfit { BlueCollar, RedCollar, Bandana, PartyHat, Crown }
 
 public sealed record BondLevel(int Points, string Title, string Reward, Outfit? Outfit = null);
@@ -38,6 +40,7 @@ public sealed class Memory
     public DateOnly LastDay { get; set; }
     public DateTime LastSeen { get; set; }
     public Outfit Outfit { get; set; }
+    public Breed Breed { get; set; }
 
     public int Level => Array.FindLastIndex(Levels, l => Bond >= l.Points);
     public bool KnowsFlip => Level >= FlipLevel;
@@ -63,6 +66,7 @@ public sealed class Memory
         memory._path = path;
         memory.Bond = Math.Max(0, memory.Bond);
         memory.Name = Tidy(memory.Name);
+        if (!Enum.IsDefined(memory.Breed)) memory.Breed = Breed.Corgi;
         if (!memory.HasUnlocked(memory.Outfit)) memory.Outfit = Outfit.BlueCollar;
         return memory;
     }

@@ -32,6 +32,7 @@ public sealed class DogApp : IDisposable
     {
         _window = new DogWindow(_settings.Scale) { ClimbWindows = _settings.ClimbWindows };
         _window.Petted += OnPetted;
+        _window.Become(_memory.Breed);
         _window.Brain.BroughtBack += () => Celebrate(_memory.Fetched());
         _window.Wear(_memory.Outfit);
         _window.MenuRequested += ShowMenuAtCursor;
@@ -40,7 +41,7 @@ public sealed class DogApp : IDisposable
         BuildMenu();
         _tray = new WinForms.NotifyIcon
         {
-            Icon = DogIcon.Create(32),
+            Icon = DogIcon.Create(32, _memory.Breed),
             Text = _memory.Name == "" ? "Desktop Dog" : _memory.Name,
             ContextMenuStrip = _menu,
             Visible = true,
@@ -97,6 +98,19 @@ public sealed class DogApp : IDisposable
         _window.Wear(_memory.Outfit);
         _window.Brain.Cheer(3);
         Volunteer("bond", $"{level.Title}! I got {level.Reward}!", repeatable: true);
+    }
+
+    /// <summary>A new look; the name, bond and outfits stay.</summary>
+    void ChangeBreed(Breed breed)
+    {
+        _memory.Breed = breed;
+        _memory.MarkChanged();
+        _memory.SaveIfChanged();
+        _window.Become(breed);
+        _window.Brain.Cheer();
+        var old = _tray.Icon;
+        _tray.Icon = DogIcon.Create(32, breed);
+        old?.Dispose();
     }
 
     void Rename()
@@ -243,6 +257,13 @@ public sealed class DogApp : IDisposable
     {
         var about = Add(_menu.Items, "About me", () => { _hiddenByUser = false; UpdateVisibility(); _window.Say(_memory.Describe()); });
         var rename = Add(_menu.Items, "Choose a name...", Rename);
+        var breeds = new WinForms.ToolStripMenuItem("Breed");
+        foreach (var breed in Enum.GetValues<Breed>())
+        {
+            var item = Add(breeds.DropDownItems, breed.ToString(), () => ChangeBreed(breed));
+            breeds.DropDownOpening += (_, _) => item.Checked = _memory.Breed == breed;
+        }
+        _menu.Items.Add(breeds);
         var wear = new WinForms.ToolStripMenuItem("Wear");
         foreach (var level in Memory.Levels)
         {

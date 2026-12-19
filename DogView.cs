@@ -28,6 +28,10 @@ public sealed class DogView : FrameworkElement
     double _turn = 1; // goes between -1 and 1 as the dog turns around, with 0 facing us
 
     public Outfit Outfit { get; set; }
+    public Breed Breed { get; set; }
+
+    /// <summary>The current pose, at this breed's height.</summary>
+    Pose Pose => Coat.Of(Breed).Fit(_animator.Pose);
 
     public string? Speech { get; private set; }
     double _bubbleAge;
@@ -56,14 +60,14 @@ public sealed class DogView : FrameworkElement
     /// <summary>True if a click landed on the bubble and not on the dog.</summary>
     public bool IsBubble(Point point) => Speech != null && point.Y < BubbleBottom;
 
-    double BubbleBottom => Math.Max(BubbleRoom - 8, Origin.Y + (_animator.Pose.HeadY - 48) * _scale);
+    double BubbleBottom => Math.Max(BubbleRoom - 8, Origin.Y + (Pose.HeadY - 48) * _scale);
 
     /// <summary>Where a ball in the dog's mouth goes, measured from between its feet.</summary>
     public Vector Mouth
     {
         get
         {
-            var pose = _animator.Pose;
+            var pose = Pose;
             var mouth = new RotateTransform(pose.HeadRot).Transform(new Point(27, 12));
             return new Vector((pose.HeadX + mouth.X) * _turn * _scale, (pose.HeadY + mouth.Y - _animator.Hop) * _scale);
         }
@@ -94,7 +98,7 @@ public sealed class DogView : FrameworkElement
         _untilEffect -= dt;
         if (_untilEffect <= 0)
         {
-            var head = _animator.Pose;
+            var head = Pose;
             if (brain.State == DogState.Sleep)
             {
                 Spawn(DogEffect.Zed, head.HeadX + 12, head.HeadY - 26, 9, -16, 2.6, 1.1);
@@ -146,8 +150,8 @@ public sealed class DogView : FrameworkElement
         dc.PushTransform(new ScaleTransform(width * _scale, _scale));
         dc.PushTransform(new TranslateTransform(0, -_animator.Hop));
         dc.PushTransform(new ScaleTransform(1 + _animator.Squash * 0.16, 1 - _animator.Squash * 0.24));
-        if (front) DogArt.DrawFront(dc, _animator, _turn / 0.55, Outfit);
-        else DogArt.Draw(dc, _animator, Outfit);
+        if (front) DogArt.DrawFront(dc, _animator, _turn / 0.55, Outfit, Breed);
+        else DogArt.Draw(dc, _animator, Outfit, Breed);
         for (int i = 0; i < 5; i++) dc.Pop();
 
         foreach (var p in _particles)

@@ -160,6 +160,8 @@ public sealed class DogWindow : OverlayWindow
 
     public void Wear(Outfit outfit) => _view.Outfit = outfit;
 
+    public void Become(Breed breed) => _view.Breed = breed;
+
     public bool ClimbWindows { get; set; } = true;
 
     void LookAtWindows(double dt)

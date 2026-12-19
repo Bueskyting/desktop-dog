@@ -10,7 +10,7 @@ public static class Program
     {
         // Developer helpers: --preview poses.png, --icon dog.ico
         if (args is ["--preview", var preview]) { DogIcon.SavePreview(preview); return; }
-        if (args is ["--icon", var icon]) { File.WriteAllBytes(icon, DogIcon.IcoFile(16, 24, 32, 48, 64, 256)); return; }
+        if (args is ["--icon", var icon]) { File.WriteAllBytes(icon, DogIcon.IcoFile(Breed.Corgi, 16, 24, 32, 48, 64, 256)); return; }
 
         // Used by the installer.
         if (args is ["--quit"]) { Setup.QuitRunningDog(); return; }

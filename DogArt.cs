@@ -6,10 +6,7 @@ namespace DesktopDog;
 /// <summary>Draws the dog from shapes, so it stays sharp at any size and needs no image files.</summary>
 public static class DogArt
 {
-    static readonly Brush Fur = Paint("#EFA04B");
-    static readonly Brush FurShade = Paint("#D1803A");
     static readonly Brush White = Paint("#FFF9F0");
-    static readonly Brush WhiteShade = Paint("#E8DCCB");
     static readonly Brush Ink = Paint("#3B2A24");
     static readonly Brush Outline = Paint("#5B3A2B");
     static readonly Brush Pink = Paint("#F58A9B");
@@ -18,8 +15,6 @@ public static class DogArt
     static readonly Brush Collar = Paint("#2F9FC4");
     static readonly Brush Tag = Paint("#FFD24A");
 
-    static readonly Pen OutlinePen = Line(Outline, 4.4);
-    static readonly Pen InkPen = Line(Ink, 2);
     static readonly Pen ThinInkPen = Line(Ink, 1.5);
     static readonly Pen CollarPen = Line(Collar, 5.5);
     static readonly Brush Red = Paint("#E0463E");
@@ -29,12 +24,8 @@ public static class DogArt
     static readonly Geometry PartyHat = Shape("M -8,0 L 3,-27 L 11,1 Q 2,5 -8,0 Z");
     static readonly Geometry HatStripe = Shape("M -5,-8 Q 2,-4 9,-7 M -1,-17 Q 3,-14.5 6.3,-16");
     static readonly Geometry Crown = Shape("M -11,1 L -13,-14 L -5,-7 L 1,-18 L 6,-7 L 14,-13 L 12,1 Q 1,5 -11,1 Z");
-    static readonly Pen LegPen = Line(Fur, 12);
-    static readonly Pen SockPen = Line(White, 12);
-    static readonly Pen TailPen = Line(Fur, 11);
-    static readonly Pen TailTipPenThin = Line(White, 2);
-    static readonly Pen TailTipPen = Line(White, 9);
-    static readonly Pen NeckPen = Line(Fur, 25);
+    static readonly Geometry FarFloppyEar = Shape("M 7,-15 C 13,-21 21,-16 21,-7 L 11,-6 Z");
+    static readonly Pen StripePen = Line(White, 2);
 
     static readonly Geometry NearEar = Shape("M -17,-8 C -19,-22 -16,-34 -11,-40 C -3,-35 3,-26 4,-15 Z");
     static readonly Geometry NearEarInside = Shape("M -12,-13 C -13,-22 -12,-29 -10,-33 C -5,-29 -1,-23 0,-16 Z");
@@ -52,34 +43,37 @@ public static class DogArt
     static readonly Brush HeartFill = Paint("#F0506E");
     static readonly Brush DropFill = Paint("#58B8EE");
 
-    public static void Draw(DrawingContext dc, DogAnimator animator, Outfit outfit = Outfit.BlueCollar)
+    public static void Draw(DrawingContext dc, DogAnimator animator, Outfit outfit = Outfit.BlueCollar, Breed breed = Breed.Corgi)
     {
-        Draw(dc, animator.Pose, animator.Steps, outfit);
+        var coat = Coat.Of(breed);
+        Draw(dc, coat.Fit(animator.Pose), animator.Steps, outfit, coat);
     }
 
     /// <summary>The dog facing us, seen for a moment while it turns. Look goes from -1 (left) to 1 (right).</summary>
-    public static void DrawFront(DrawingContext dc, DogAnimator animator, double look, Outfit outfit)
+    public static void DrawFront(DrawingContext dc, DogAnimator animator, double look, Outfit outfit, Breed breed = Breed.Corgi)
     {
-        var p = animator.Pose;
+        var c = Coat.Of(breed);
+        var p = c.Fit(animator.Pose);
+        var edge = Line(c.Outline, 4.4);
         double headX = look * 13, headY = p.HeadY;
         double top = Math.Min(headY + 12, -30), bottom = -9;
         var body = new EllipseGeometry(new Point(look * 3, (top + bottom) / 2), 22, (bottom - top) / 2 + 3);
 
         // The tail pokes out on the side it's leaving.
         var tail = Curve(new Point(-look * 8, -28), new Point(-look * 22 - 6, -34), new Point(-look * 26 - 4, -50));
-        dc.DrawGeometry(null, Line(Outline, 15.4), tail);
-        dc.DrawGeometry(null, TailPen, tail);
+        dc.DrawGeometry(null, Line(c.Outline, 15.4), tail);
+        dc.DrawGeometry(null, Line(c.Fur, 11), tail);
 
-        dc.DrawGeometry(Outline, OutlinePen, body);
+        dc.DrawGeometry(c.Outline, edge, body);
         Span<double> sides = [-11, 11];
         for (int i = 0; i < 2; i++)
-            LegOutline(dc, new Point(sides[i] + look * 3, -20), new Point(sides[i] + look * 2 - 2, -6 + animator.Steps[i].Y));
-        dc.DrawGeometry(Fur, null, body);
+            LegOutline(dc, c, new Point(sides[i] + look * 3, -20), new Point(sides[i] + look * 2 - 2, -6 + animator.Steps[i].Y));
+        dc.DrawGeometry(c.Fur, null, body);
         dc.PushClip(body);
-        dc.DrawEllipse(White, null, new Point(look * 6, top + 14), 13, 20);
+        dc.DrawEllipse(c.Chest, null, new Point(look * 6, top + 14), c.ChestSize.Width * 0.8, c.ChestSize.Height);
         dc.Pop();
         for (int i = 0; i < 2; i++)
-            LegFill(dc, new Point(sides[i] + look * 3, -20), new Point(sides[i] + look * 2 - 2, -6 + animator.Steps[i].Y), Fur, LegPen, SockPen, White);
+            LegFill(dc, new Point(sides[i] + look * 3, -20), new Point(sides[i] + look * 2 - 2, -6 + animator.Steps[i].Y), c.Fur, c.Sock);
 
         var neck = new Point(headX * 0.7, headY + 19);
         if (outfit == Outfit.Bandana)
@@ -106,28 +100,39 @@ public static class DogArt
             dc.PushTransform(new ScaleTransform(side, 1));
             dc.PushTransform(new RotateTransform(-9, 0, 0)); // ears apart
             dc.PushTransform(new TranslateTransform(-3, 1));
-            dc.DrawGeometry(Outline, OutlinePen, NearEar);
-            dc.DrawGeometry(Fur, null, NearEar);
-            dc.DrawGeometry(EarPink, null, NearEarInside);
+            if (c.FloppyEar == null)
+            {
+                dc.DrawGeometry(c.Outline, edge, NearEar);
+                dc.DrawGeometry(c.Ear, null, NearEar);
+                dc.DrawGeometry(EarPink, null, NearEarInside);
+            }
             for (int i = 0; i < 3; i++) dc.Pop();
         }
-        dc.DrawGeometry(Outline, OutlinePen, skull);
-        dc.DrawGeometry(Fur, null, skull);
+        dc.DrawGeometry(c.Outline, edge, skull);
+        dc.DrawGeometry(c.Fur, null, skull);
         double face = look * 7; // the face leads the turn
         dc.PushClip(skull);
-        dc.DrawEllipse(White, null, new Point(face, -9), 4.5, 15);
-        dc.DrawEllipse(White, null, new Point(face, 12), 17, 11);
+        if (c.Blaze != null) dc.DrawEllipse(c.Blaze, null, new Point(face, -9), 4.5, 15);
+        dc.DrawEllipse(c.Muzzle, null, new Point(face, 12), 17, 11);
         dc.Pop();
+        for (int side = -1; side <= 1 && c.FloppyEarFront != null; side += 2)
+        {
+            dc.PushTransform(new ScaleTransform(side, 1));
+            dc.DrawGeometry(c.Ear, Line(c.Outline, 2.2), c.FloppyEarFront);
+            dc.Pop();
+        }
         for (int side = -1; side <= 1; side += 2)
         {
-            dc.DrawEllipse(Blush, null, new Point(face + side * 14, 5), 4.5, 3);
+            if (c.Blaze != null) dc.DrawEllipse(Blush, null, new Point(face + side * 14, 5), 4.5, 3);
+            if (c.Brow != null) dc.DrawEllipse(c.Brow, null, new Point(face + side * 8.5, -10.5), 3.2, 2.2);
             var eye = new Point(face + side * 10, -3);
+            if (c.EyeRim != null && p.Eye > 0.2) dc.DrawEllipse(c.EyeRim, null, eye, 4.8, 4.6 * Math.Min(1.2, p.Eye) + 1.2);
             if (p.Eye > 0.2)
             {
                 dc.DrawEllipse(Ink, null, eye, 3.6, 4.6 * Math.Min(1.2, p.Eye));
                 dc.DrawEllipse(White, null, eye + new Vector(1.2, -1.7), 1.3, 1.4);
             }
-            else dc.DrawGeometry(null, InkPen, Curve(eye + new Vector(-4, 0), eye + new Vector(0, p.Smile > 0.5 ? -5 : 4), eye + new Vector(4, 0)));
+            else dc.DrawGeometry(null, c.Lash, Curve(eye + new Vector(-4, 0), eye + new Vector(0, p.Smile > 0.5 ? -5 : 4), eye + new Vector(4, 0)));
             dc.DrawGeometry(null, ThinInkPen, Curve(new Point(face, 8), new Point(face + side * 3, 12.5), new Point(face + side * 7, 9)));
         }
         if (p.Tongue > 0.05)
@@ -146,7 +151,7 @@ public static class DogArt
         if (outfit == Outfit.PartyHat)
         {
             dc.DrawGeometry(Purple, DetailPen, PartyHat);
-            dc.DrawGeometry(null, TailTipPenThin, HatStripe);
+            dc.DrawGeometry(null, StripePen, HatStripe);
             dc.DrawEllipse(Tag, DetailPen, new Point(3, -27), 4, 4);
         }
         else if (outfit == Outfit.Crown)
@@ -156,8 +161,9 @@ public static class DogArt
         }
     }
 
-    static void Draw(DrawingContext dc, in Pose p, (double X, double Y)[] steps, Outfit outfit)
+    static void Draw(DrawingContext dc, in Pose p, (double X, double Y)[] steps, Outfit outfit, Coat c)
     {
+        var edge = Line(c.Outline, 4.4);
         var body = new Matrix();
         body.Rotate(p.BodyRot);
         body.Translate(p.BodyX, p.BodyY);
@@ -168,8 +174,8 @@ public static class DogArt
             new(x + steps[i].X + offset, Math.Min(0, y + steps[i].Y) - 6);
 
         // Far legs.
-        Leg(dc, hipFront + new Vector(5, 0), Foot(p.FrontX, p.FrontY, 2, 8), far: true);
-        Leg(dc, hipBack + new Vector(5, 0), Foot(p.BackX, p.BackY, 3, 8), far: true);
+        FarLeg(dc, c, hipFront + new Vector(5, 0), Foot(p.FrontX, p.FrontY, 2, 8));
+        FarLeg(dc, c, hipBack + new Vector(5, 0), Foot(p.BackX, p.BackY, 3, 8));
 
         // Tail.
         var tailBase = body.Transform(new Point(-34, -6));
@@ -177,9 +183,9 @@ public static class DogArt
         var tailTip = tailBase + new Vector(Math.Cos(tail) * 25, Math.Sin(tail) * 25);
         var tailMid = tailBase + new Vector(Math.Cos(tail) * 13 - 3, Math.Sin(tail) * 13 + 3);
         var tailShape = Curve(tailBase, tailMid, tailTip);
-        dc.DrawGeometry(null, Line(Outline, 15.4), tailShape);
-        dc.DrawGeometry(null, TailPen, tailShape);
-        dc.DrawLine(TailTipPen, tailTip + (tailMid - tailTip) * 0.25, tailTip);
+        dc.DrawGeometry(null, Line(c.Outline, 15.4), tailShape);
+        dc.DrawGeometry(null, Line(c.Fur, 11), tailShape);
+        if (c.TailTip != null) dc.DrawLine(Line(c.TailTip, 9), tailTip + (tailMid - tailTip) * 0.25, tailTip);
 
         // Body, neck and near legs share one outline so no seams show between them.
         var bodyShape = new RectangleGeometry(new Rect(-39, -19, 78, 38), 25, 19, new MatrixTransform(body));
@@ -190,26 +196,26 @@ public static class DogArt
         var haunch = new EllipseGeometry(new Point(p.BodyX - 13, -15), 18 * p.Haunch, 14.5 * p.Haunch);
         bool folded = p.Haunch > 0.05;
 
-        dc.DrawLine(Line(Outline, 29.4), neckStart, head);
-        dc.DrawGeometry(Outline, OutlinePen, bodyShape);
-        LegOutline(dc, hipFront, frontFoot);
-        LegOutline(dc, hipBack, backFoot);
-        if (folded) dc.DrawGeometry(Outline, OutlinePen, haunch);
+        dc.DrawLine(Line(c.Outline, 29.4), neckStart, head);
+        dc.DrawGeometry(c.Outline, edge, bodyShape);
+        LegOutline(dc, c, hipFront, frontFoot);
+        LegOutline(dc, c, hipBack, backFoot);
+        if (folded) dc.DrawGeometry(c.Outline, edge, haunch);
 
-        dc.DrawLine(NeckPen, neckStart, head);
-        dc.DrawGeometry(Fur, null, bodyShape);
+        dc.DrawLine(Line(c.Fur, 25), neckStart, head);
+        dc.DrawGeometry(c.Fur, null, bodyShape);
         dc.PushClip(bodyShape);
         dc.PushTransform(new MatrixTransform(body));
-        dc.DrawEllipse(White, null, new Point(8, 18), 40, 10);
-        dc.DrawEllipse(White, null, new Point(38, 4), 17, 20);
-        dc.DrawEllipse(White, null, new Point(-40, 5), 10, 13);
+        if (c.Belly != null) dc.DrawEllipse(c.Belly, null, new Point(8, 18), 40, 10);
+        dc.DrawEllipse(c.Chest, null, new Point(38, 4), c.ChestSize.Width, c.ChestSize.Height);
+        if (c.Rump != null) dc.DrawEllipse(c.Rump, null, new Point(-40, 5), 10, 13);
         dc.Pop();
         dc.Pop();
-        LegFill(dc, hipBack, backFoot, Fur, LegPen, SockPen, White);
-        LegFill(dc, hipFront, frontFoot, Fur, LegPen, SockPen, White);
+        LegFill(dc, hipBack, backFoot, c.Fur, c.Sock);
+        LegFill(dc, hipFront, frontFoot, c.Fur, c.Sock);
         if (folded)
         {
-            dc.DrawGeometry(Fur, null, haunch);
+            dc.DrawGeometry(c.Fur, null, haunch);
             // Just the top curve of the thigh, to separate it from the body.
             var thigh = new StreamGeometry();
             using (var g = thigh.Open())
@@ -218,7 +224,7 @@ public static class DogArt
                 g.ArcTo(new Point(p.BodyX - 13 + 17 * p.Haunch, -15 + 5 * p.Haunch),
                     new Size(18 * p.Haunch, 14.5 * p.Haunch), 0, false, SweepDirection.Clockwise, true, false);
             }
-            dc.DrawGeometry(null, Line(FurShade, 2 * p.Haunch), thigh);
+            dc.DrawGeometry(null, Line(c.Crease, 2 * p.Haunch), thigh);
         }
 
         // Collar sits across the neck, just below the head.
@@ -249,7 +255,7 @@ public static class DogArt
 
         dc.PushTransform(new TranslateTransform(p.HeadX, p.HeadY));
         dc.PushTransform(new RotateTransform(p.HeadRot));
-        Head(dc, p);
+        Head(dc, p, c);
         dc.PushTransform(new TranslateTransform(1, -16));
         Hat(dc, outfit);
         dc.Pop();
@@ -257,47 +263,63 @@ public static class DogArt
         dc.Pop();
     }
 
-    static void Head(DrawingContext dc, in Pose p)
+    static void Head(DrawingContext dc, in Pose p, Coat c)
     {
+        var edge = Line(c.Outline, 4.4);
         var skull = new EllipseGeometry(new Point(0, 0), 22, 18.5);
-        var snout = new EllipseGeometry(new Point(18, 6), 13.5, 9.5);
+        var snout = new EllipseGeometry(new Point(18, 6 + (c.SnoutSize.Height - 9.5) / 2), c.SnoutSize.Width, c.SnoutSize.Height);
 
         // The tongue hangs from behind the snout.
         if (p.Tongue > 0.05)
         {
-            var tongue = new RectangleGeometry(new Rect(12.5, 9, 8, 5 + 11 * p.Tongue), 4, 4);
-            dc.DrawGeometry(Pink, Line(Outline, 2.4), tongue);
+            var tongue = new RectangleGeometry(new Rect(12.5, 9 + (c.SnoutSize.Height - 9.5) * 1.5, 8, 5 + 11 * p.Tongue), 4, 4);
+            dc.DrawGeometry(Pink, Line(c.Outline, 2.4), tongue);
         }
 
-        var nearTurn = new RotateTransform(-50 * p.EarBack, -6, -12);
+        // Pointed ears fold down towards the back; hanging ears blow backwards.
+        var nearTurn = new RotateTransform((c.FloppyEar == null ? -50 : 38) * p.EarBack, -6, -12);
         var farTurn = new RotateTransform(-40 * p.EarBack, 9, -12);
 
-        dc.PushTransform(farTurn);
-        dc.DrawGeometry(Outline, OutlinePen, FarEar);
-        dc.DrawGeometry(FurShade, null, FarEar);
-        dc.Pop();
-        dc.PushTransform(nearTurn);
-        dc.DrawGeometry(Outline, OutlinePen, NearEar);
-        dc.Pop();
+        if (c.FloppyEar == null)
+        {
+            dc.PushTransform(farTurn);
+            dc.DrawGeometry(c.Outline, edge, FarEar);
+            dc.DrawGeometry(c.FurShade, null, FarEar);
+            dc.Pop();
+            dc.PushTransform(nearTurn);
+            dc.DrawGeometry(c.Outline, edge, NearEar);
+            dc.Pop();
+        }
+        else
+        {
+            dc.DrawGeometry(c.Outline, edge, FarFloppyEar);
+            dc.DrawGeometry(c.FurShade, null, FarFloppyEar);
+        }
 
-        dc.DrawGeometry(Outline, OutlinePen, skull);
-        dc.DrawGeometry(Outline, OutlinePen, snout);
-        dc.DrawGeometry(Fur, null, skull);
+        dc.DrawGeometry(c.Outline, edge, skull);
+        dc.DrawGeometry(c.Outline, edge, snout);
+        dc.DrawGeometry(c.Fur, null, skull);
 
         dc.PushClip(skull);
-        dc.DrawEllipse(White, null, new Point(17, -10), 4.5, 15);   // blaze
-        dc.DrawEllipse(White, null, new Point(9, 17), 19, 9);       // jaw
+        if (c.Blaze != null) dc.DrawEllipse(c.Blaze, null, new Point(17, -10), 4.5, 15);
+        dc.DrawEllipse(c.Muzzle, null, new Point(9, 17), 19, 9); // jaw
         dc.Pop();
-        dc.DrawGeometry(White, null, snout);
+        dc.DrawGeometry(c.Muzzle, null, snout);
 
         dc.PushTransform(nearTurn);
-        dc.DrawGeometry(Fur, null, NearEar);
-        dc.DrawGeometry(EarPink, null, NearEarInside);
+        if (c.FloppyEar != null) dc.DrawGeometry(c.Ear, Line(c.Outline, 2.2), c.FloppyEar);
+        else
+        {
+            dc.DrawGeometry(c.Ear, null, NearEar);
+            dc.DrawGeometry(EarPink, null, NearEarInside);
+        }
         dc.Pop();
 
-        dc.DrawEllipse(Blush, null, new Point(1, 6), 5, 3.2);
+        if (c.Blaze != null) dc.DrawEllipse(Blush, null, new Point(1, 6), 5, 3.2);
+        if (c.Brow != null) dc.DrawEllipse(c.Brow, null, new Point(10.5, -11), 3.4, 2.3);
 
-        var eye = new Point(8, -3);
+        var eye = new Point(c.FloppyEar == null ? 8 : 10, -3);
+        if (c.EyeRim != null && p.Eye > 0.2) dc.DrawEllipse(c.EyeRim, null, eye, 3.6 * Math.Max(1, p.Eye) + 1.2, 4.6 * p.Eye + 1.2);
         if (p.Eye > 0.2)
         {
             dc.DrawEllipse(Ink, null, eye, 3.6 * Math.Max(1, p.Eye), 4.6 * p.Eye);
@@ -307,7 +329,7 @@ public static class DogArt
         {
             // Closed eyes curve up when happy and down when asleep.
             double bend = p.Smile > 0.5 ? -5 : 4;
-            dc.DrawGeometry(null, InkPen, Curve(eye + new Vector(-4, 0), eye + new Vector(0, bend), eye + new Vector(4, 0)));
+            dc.DrawGeometry(null, c.Lash, Curve(eye + new Vector(-4, 0), eye + new Vector(0, bend), eye + new Vector(4, 0)));
         }
 
         dc.DrawGeometry(null, ThinInkPen, Curve(new Point(27, 6), new Point(25, 12), new Point(14, 10.5)));
@@ -315,25 +337,25 @@ public static class DogArt
         dc.DrawEllipse(White, null, new Point(29.5, 0.2), 1.4, 0.8);
     }
 
-    static void Leg(DrawingContext dc, Point hip, Point foot, bool far)
+    static void FarLeg(DrawingContext dc, Coat c, Point hip, Point foot)
     {
-        LegOutline(dc, hip, foot);
-        LegFill(dc, hip, foot, FurShade, Line(FurShade, 12), Line(WhiteShade, 12), WhiteShade);
+        LegOutline(dc, c, hip, foot);
+        LegFill(dc, hip, foot, c.FurShade, c.SockShade);
     }
 
-    static void LegOutline(DrawingContext dc, Point hip, Point foot)
+    static void LegOutline(DrawingContext dc, Coat c, Point hip, Point foot)
     {
-        dc.DrawLine(Line(Outline, 16.4), hip, foot);
-        dc.DrawEllipse(Outline, OutlinePen, foot + new Vector(2.5, 1), 8, 5);
+        dc.DrawLine(Line(c.Outline, 16.4), hip, foot);
+        dc.DrawEllipse(c.Outline, Line(c.Outline, 4.4), foot + new Vector(2.5, 1), 8, 5);
     }
 
-    static void LegFill(DrawingContext dc, Point hip, Point foot, Brush fur, Pen leg, Pen sock, Brush paw)
+    static void LegFill(DrawingContext dc, Point hip, Point foot, Brush fur, Brush sock)
     {
-        dc.DrawLine(leg, hip, foot);
+        dc.DrawLine(Line(fur, 12), hip, foot);
         var up = hip - foot;
         double length = Math.Max(up.Length, 1);
-        dc.DrawLine(sock, foot + up * Math.Min(0.35, 5 / length), foot);
-        dc.DrawEllipse(paw, null, foot + new Vector(2.5, 1), 8, 5);
+        dc.DrawLine(Line(sock, 12), foot + up * Math.Min(0.35, 5 / length), foot);
+        dc.DrawEllipse(sock, null, foot + new Vector(2.5, 1), 8, 5);
     }
 
     public static void DrawBall(DrawingContext dc, Point at, double radius, double angle)
@@ -387,14 +409,14 @@ public static class DogArt
         return curve;
     }
 
-    static Brush Paint(string color)
+    internal static Brush Paint(string color)
     {
         var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
         brush.Freeze();
         return brush;
     }
 
-    static Pen Line(Brush brush, double thickness)
+    internal static Pen Line(Brush brush, double thickness)
     {
         var pen = new Pen(brush, thickness)
         {
@@ -404,7 +426,7 @@ public static class DogArt
         return pen;
     }
 
-    static Geometry Shape(string path)
+    internal static Geometry Shape(string path)
     {
         var shape = Geometry.Parse(path);
         shape.Freeze();

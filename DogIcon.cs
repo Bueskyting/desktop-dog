@@ -8,11 +8,11 @@ namespace DesktopDog;
 /// <summary>Makes icons and preview pictures from the same drawing the app uses.</summary>
 public static class DogIcon
 {
-    public static System.Drawing.Icon Create(int size) => new(new MemoryStream(IcoFile(size)));
+    public static System.Drawing.Icon Create(int size, Breed breed) => new(new MemoryStream(IcoFile(breed, size)));
 
-    public static byte[] IcoFile(params int[] sizes)
+    public static byte[] IcoFile(Breed breed, params int[] sizes)
     {
-        var images = sizes.Select(HeadPng).ToArray();
+        var images = sizes.Select(size => HeadPng(size, breed)).ToArray();
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
         writer.Write((ushort)0);
@@ -35,7 +35,7 @@ public static class DogIcon
         return stream.ToArray();
     }
 
-    static byte[] HeadPng(int size)
+    static byte[] HeadPng(int size, Breed breed)
     {
         var animator = new DogAnimator();
         animator.Freeze(Pose.Sit with { Tongue = 0.7 });
@@ -47,7 +47,7 @@ public static class DogIcon
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, size, size)));
             dc.PushTransform(new ScaleTransform(zoom, zoom));
             dc.PushTransform(new TranslateTransform(5, 122));
-            DogArt.Draw(dc, animator);
+            DogArt.Draw(dc, animator, breed: breed);
         }
         return Png(visual, size, size);
     }
@@ -55,30 +55,33 @@ public static class DogIcon
     /// <summary>Saves every pose side by side, for checking changes to the drawing.</summary>
     public static void SavePreview(string path)
     {
-        (string Name, Pose Pose)[] poses =
+        (Pose Pose, Outfit Outfit, bool Front)[] looks =
         [
-            ("Stand", Pose.Stand), ("Run", Pose.Run), ("Sit", Pose.Sit), ("Hot", Pose.Hot),
-            ("Sleep", Pose.Sleep), ("Happy", Pose.Happy), ("Held", Pose.Held), ("Fly", Pose.Fly),
+            (Pose.Stand, Outfit.BlueCollar, false), (Pose.Run, Outfit.RedCollar, false), (Pose.Sit, Outfit.Bandana, false),
+            (Pose.Sit, Outfit.BlueCollar, true), (Pose.Sleep, Outfit.Crown, false), (Pose.Happy, Outfit.PartyHat, false),
+            (Pose.Held, Outfit.RedCollar, false),
         ];
-        Outfit[] outfits = [Outfit.BlueCollar, Outfit.RedCollar, Outfit.Bandana, Outfit.PartyHat, Outfit.Crown, Outfit.Bandana, Outfit.PartyHat, Outfit.Crown];
-        const int cell = 300;
+        const int cell = 220;
+        var breeds = Enum.GetValues<Breed>();
+        int width = cell * looks.Length, height = cell * breeds.Length;
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
-            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x8F, 0xA9, 0xB8)), null, new Rect(0, 0, cell * 4, cell * 2));
-            for (int i = 0; i < poses.Length; i++)
-            {
-                var animator = new DogAnimator();
-                animator.Freeze(poses[i].Pose);
-                dc.PushTransform(new TranslateTransform(i % 4 * cell + 140, i / 4 * cell + 270));
-                dc.PushTransform(new ScaleTransform(1.9, 1.9));
-                dc.DrawLine(new Pen(Brushes.White, 0.5), new Point(-70, 0), new Point(80, 0));
-                DogArt.Draw(dc, animator, outfits[i]);
-                dc.Pop();
-                dc.Pop();
-            }
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x8F, 0xA9, 0xB8)), null, new Rect(0, 0, width, height));
+            for (int row = 0; row < breeds.Length; row++)
+                for (int i = 0; i < looks.Length; i++)
+                {
+                    var animator = new DogAnimator();
+                    animator.Freeze(looks[i].Pose);
+                    dc.PushTransform(new TranslateTransform(i * cell + (looks[i].Front ? 110 : 98), row * cell + 200));
+                    dc.PushTransform(new ScaleTransform(1.45, 1.45));
+                    if (looks[i].Front) DogArt.DrawFront(dc, animator, 0, looks[i].Outfit, breeds[row]);
+                    else DogArt.Draw(dc, animator, looks[i].Outfit, breeds[row]);
+                    dc.Pop();
+                    dc.Pop();
+                }
         }
-        File.WriteAllBytes(path, Png(visual, cell * 4, cell * 2));
+        File.WriteAllBytes(path, Png(visual, width, height));
     }
 
     static byte[] Png(Visual visual, int width, int height)
