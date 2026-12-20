@@ -8,6 +8,7 @@ namespace DesktopDog;
 public sealed class DogView : FrameworkElement
 {
     const double BubbleRoom = 96;
+    const double RoomBelow = 22; // for paws and tail when the dog swings from your hand or flips
     static readonly Typeface Font = new("Segoe UI Semibold");
     static readonly Brush BubbleFill = Brushes.White;
     static readonly Brush BubbleInk = new SolidColorBrush(Color.FromRgb(0x3B, 0x2A, 0x24));
@@ -42,12 +43,12 @@ public sealed class DogView : FrameworkElement
     {
         _scale = scale;
         Width = Math.Max(230, 250 * scale);
-        Height = BubbleRoom + 132 * scale;
+        Height = BubbleRoom + (127 + RoomBelow) * scale;
         InvalidateVisual();
     }
 
     /// <summary>The point between the dog's feet, inside this view.</summary>
-    public Point Origin => new(Width / 2, Height - 5 * _scale);
+    public Point Origin => new(Width / 2, Height - RoomBelow * _scale);
 
     public void Say(string text)
     {
@@ -171,7 +172,7 @@ public sealed class DogView : FrameworkElement
         {
             MaxTextWidth = 145, MaxLineCount = 4, Trimming = TextTrimming.CharacterEllipsis,
         };
-        double width = text.Width + 22, height = text.Height + 14;
+        double width = Math.Max(text.Width, 12) + 22, height = text.Height + 14; // wide enough for the pointer
         double bottom = Math.Max(BubbleBottom, _screenTop + height + 3);
         double least = Math.Max(0, _bubbleLeft) + 3, most = Width + Math.Min(0, _bubbleLeft) - width - 3;
         double left = Math.Clamp(origin.X - width / 2 + 20 * _facing, least, Math.Max(least, most));

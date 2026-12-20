@@ -74,7 +74,9 @@ public sealed class Memory
     public static string Tidy(string? name)
     {
         name = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return name.Length <= 16 ? name : name[..16].TrimEnd();
+        if (name.Length <= 16) return name;
+        int end = char.IsHighSurrogate(name[15]) ? 15 : 16; // don't cut an emoji in half
+        return name[..end].TrimEnd();
     }
 
     public bool HasUnlocked(Outfit outfit) => Array.FindIndex(Levels, l => l.Outfit == outfit) is >= 0 and var at && at <= Level;
@@ -82,13 +84,23 @@ public sealed class Memory
     /// <summary>Counts a new day together. Returns the new level if that raised it.</summary>
     public BondLevel? Meet(DateTime now)
     {
-        LastSeen = now;
-        _changed = true;
+        // To the minute is plenty, and saves writing the file every few seconds.
+        if ((now - LastSeen).Duration() >= TimeSpan.FromMinutes(1))
+        {
+            LastSeen = now;
+            _changed = true;
+        }
         var today = DateOnly.FromDateTime(now);
         if (today == LastDay) return null;
+
+        // A clock put back over midnight (travel, daylight saving) doesn't make it a new day twice.
+        int back = LastDay.DayNumber - today.DayNumber;
+        if (back == 1) return null;
         LastDay = today;
-        Days++;
         PatsToday = 0;
+        _changed = true;
+        if (back > 1) return null; // the clock had been wrong; count on from the real date
+        Days++;
         return Earn(10);
     }
 

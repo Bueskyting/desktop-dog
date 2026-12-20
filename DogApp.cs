@@ -237,7 +237,8 @@ public sealed class DogApp : IDisposable
             {
                 var ledges = _settings.ClimbIcons ? DesktopIcons.FindLedges() : [];
                 _window.Dispatcher.BeginInvoke(() => _window.SetIcons(ledges));
-                Thread.Sleep(1000);
+                // Like Sleep, but lets Windows release what Explorer handed us. A plain Sleep holds that up.
+                Thread.CurrentThread.Join(1000);
             }
         }) { IsBackground = true, Name = "Desktop icons" };
         thread.SetApartmentState(ApartmentState.STA);
@@ -328,7 +329,14 @@ public sealed class DogApp : IDisposable
             UpdateFileMenu();
         });
         var quiet = Add(_menu.Items, "Quiet (speak only when asked)", () => { _settings.Quiet = !_settings.Quiet; _settings.Save(); });
-        var startup = Add(_menu.Items, "Start with Windows", () => Settings.StartsWithWindows = !Settings.StartsWithWindows);
+        var startup = Add(_menu.Items, "Start with Windows", () =>
+        {
+            try { Settings.StartsWithWindows = !Settings.StartsWithWindows; }
+            catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+            {
+                _window.Say("Windows won't let me change that.");
+            }
+        });
         _menu.Items.Add(new WinForms.ToolStripSeparator());
         var hide = Add(_menu.Items, "Hide", () => { _hiddenByUser = !_hiddenByUser; UpdateVisibility(); });
         Add(_menu.Items, "Quit", () => Application.Current.Shutdown());

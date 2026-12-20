@@ -16,7 +16,18 @@ public sealed class Ball
     public double Angle { get; private set; }
     public double Scale { get; set; } = 1;
     public Yard Yard { get; set; }
-    public IReadOnlyList<Yard> AllYards { get; set; } = [];
+
+    public IReadOnlyList<Yard> AllYards
+    {
+        get => _allYards;
+        set
+        {
+            _allYards = value;
+            // A monitor was unplugged or its taskbar moved: work out where the ball is now.
+            if (value.Count > 0 && !value.Contains(Yard)) Yard = Yards.Locate(value, Yard, X, Y);
+        }
+    }
+    IReadOnlyList<Yard> _allYards = [];
 
     public double Radius => 10 * Scale;
     double FloorY => Yard.Floor - Radius;

@@ -16,7 +16,7 @@ public static class Recycler
 
         // USB sticks and network drives often have no bin, so things there would be gone for good.
         string root = Path.GetPathRoot(path)!;
-        if (root.StartsWith(@"\\") || new DriveInfo(root).DriveType != DriveType.Fixed)
+        if (root.StartsWith(@"\\", StringComparison.Ordinal) || new DriveInfo(root).DriveType != DriveType.Fixed)
             return "That drive has no Recycle Bin, so I'd better not.";
 
         // Neither these folders nor anything that contains them.
